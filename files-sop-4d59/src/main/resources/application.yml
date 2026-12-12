@@ -1,0 +1,27 @@
+# sop-4d59
+
+spring:
+  application:
+    name: files-sop-4d59
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+server:
+  port: 8080
+
+app:
+  version: ${APP_VERSION:1.0.0}
+  storage-path: ${STORAGE_PATH:./data}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  level:
+    ru.sop.files: INFO
