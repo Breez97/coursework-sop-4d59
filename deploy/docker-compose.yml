@@ -6,7 +6,6 @@ services:
     environment:
       POSTGRES_DB: notes_sop_4d59
       POSTGRES_USER: notes_user_sop_4d59
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - postgres-data-sop-4d59:/var/lib/postgresql
     configs:
@@ -29,15 +28,22 @@ services:
         delay: 5s
 
   notes-sop-4d59:
-    image: notes-sop-4d59:1.0.0
+    image: notes-sop-4d59:1.1.0
     read_only: true
     environment:
       DB_URL: jdbc:postgresql://postgres-sop-4d59:5432/notes_sop_4d59
-      DB_USERNAME: notes_user_sop_4d59
-      DB_PASSWORD: ${DB_PASSWORD}
       DB_INIT_MODE: "never"
-      APP_VERSION: "1.0.0"
+      APP_VERSION: "1.1.0"
+      VAULT_ENABLED: "true"
+      VAULT_ADDR: http://vault-sop-4d59:8200
+      VAULT_ROLE_ID: "4a3fa53f-bfe1-1e2b-183d-a74ed8550148"
       JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:ActiveProcessorCount=2"
+    secrets:
+      - source: notes-vault-secret-id-sop-4d59
+        target: notes-vault-secret-id-sop-4d59
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
     volumes:
       - type: tmpfs
         target: /tmp
@@ -45,6 +51,7 @@ services:
           size: 67108864
     networks:
       - db-net-sop-4d59
+      - vault-net-sop-4d59
     ports:
       - "18081:8080"
     healthcheck:
@@ -76,12 +83,21 @@ services:
         max_failure_ratio: 0.34
 
   files-sop-4d59:
-    image: files-sop-4d59:1.0.0
+    image: files-sop-4d59:1.1.0
     read_only: true
     environment:
       STORAGE_PATH: /data
-      APP_VERSION: "1.0.0"
+      APP_VERSION: "1.1.0"
+      VAULT_ENABLED: "true"
+      VAULT_ADDR: http://vault-sop-4d59:8200
+      VAULT_ROLE_ID: "b82afbc5-5efa-0475-874e-ab1a91d0d887"
       JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:ActiveProcessorCount=2"
+    secrets:
+      - source: files-vault-secret-id-sop-4d59
+        target: files-vault-secret-id-sop-4d59
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
     volumes:
       - files-data-sop-4d59:/data
       - type: tmpfs
@@ -90,6 +106,7 @@ services:
           size: 67108864
     networks:
       - files-net-sop-4d59
+      - vault-net-sop-4d59
     ports:
       - "18082:8080"
     healthcheck:
@@ -123,6 +140,8 @@ networks:
     driver: overlay
   files-net-sop-4d59:
     driver: overlay
+  vault-net-sop-4d59:
+    external: true
 
 volumes:
   postgres-data-sop-4d59:
@@ -133,3 +152,9 @@ volumes:
 configs:
   schema-sop-4d59:
     file: ./schema.sql
+
+secrets:
+  notes-vault-secret-id-sop-4d59:
+    external: true
+  files-vault-secret-id-sop-4d59:
+    external: true

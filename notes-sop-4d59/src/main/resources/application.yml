@@ -5,8 +5,8 @@ spring:
     name: notes-sop-4d59
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/notes_sop_4d59}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
     hikari:
       maximum-pool-size: 3
       minimum-idle: 0
@@ -19,6 +19,8 @@ server:
 
 app:
   version: ${APP_VERSION:1.0.0}
+  vault:
+    enabled: ${VAULT_ENABLED:false}
 
 management:
   endpoints:

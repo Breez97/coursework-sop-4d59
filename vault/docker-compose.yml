@@ -1,0 +1,38 @@
+# sop-4d59
+
+services:
+  vault-sop-4d59:
+    image: hashicorp/vault:1.21
+    command:
+      - server
+      - -config=/etc/vault-sop-4d59.hcl
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200
+      SKIP_SETCAP: "1"
+    configs:
+      - source: vault-config-sop-4d59
+        target: /etc/vault-sop-4d59.hcl
+    volumes:
+      - vault-data-sop-4d59:/vault/file
+    networks:
+      - vault-net-sop-4d59
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.hostname == master-1-sop-4d59
+      restart_policy:
+        condition: any
+        delay: 5s
+
+networks:
+  vault-net-sop-4d59:
+    external: true
+
+volumes:
+  vault-data-sop-4d59:
+    external: true
+
+configs:
+  vault-config-sop-4d59:
+    file: ./vault.hcl
