@@ -1,0 +1,135 @@
+# sop-4d59
+
+services:
+  postgres-sop-4d59:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: notes_sop_4d59
+      POSTGRES_USER: notes_user_sop_4d59
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres-data-sop-4d59:/var/lib/postgresql
+    configs:
+      - source: schema-sop-4d59
+        target: /docker-entrypoint-initdb.d/schema.sql
+    networks:
+      - db-net-sop-4d59
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.workload == db-sop-4d59
+      resources:
+        reservations:
+          memory: 256M
+        limits:
+          memory: 512M
+      restart_policy:
+        condition: any
+        delay: 5s
+
+  notes-sop-4d59:
+    image: notes-sop-4d59:1.0.0
+    read_only: true
+    environment:
+      DB_URL: jdbc:postgresql://postgres-sop-4d59:5432/notes_sop_4d59
+      DB_USERNAME: notes_user_sop_4d59
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_INIT_MODE: "never"
+      APP_VERSION: "1.0.0"
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:ActiveProcessorCount=2"
+    volumes:
+      - type: tmpfs
+        target: /tmp
+        tmpfs:
+          size: 67108864
+    networks:
+      - db-net-sop-4d59
+    ports:
+      - "18081:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+    deploy:
+      replicas: 3
+      placement:
+        constraints:
+          - node.role == worker
+          - node.labels.workload == db-sop-4d59
+      resources:
+        reservations:
+          memory: 256M
+        limits:
+          memory: 512M
+      restart_policy:
+        condition: any
+        delay: 5s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: stop-first
+        monitor: 120s
+        failure_action: pause
+        max_failure_ratio: 0.34
+
+  files-sop-4d59:
+    image: files-sop-4d59:1.0.0
+    read_only: true
+    environment:
+      STORAGE_PATH: /data
+      APP_VERSION: "1.0.0"
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:ActiveProcessorCount=2"
+    volumes:
+      - files-data-sop-4d59:/data
+      - type: tmpfs
+        target: /tmp
+        tmpfs:
+          size: 67108864
+    networks:
+      - files-net-sop-4d59
+    ports:
+      - "18082:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+    deploy:
+      replicas: 3
+      placement:
+        constraints:
+          - node.role == worker
+          - node.labels.workload == volume-sop-4d59
+      resources:
+        reservations:
+          memory: 256M
+      restart_policy:
+        condition: any
+        delay: 5s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: stop-first
+        monitor: 120s
+        failure_action: pause
+        max_failure_ratio: 0.34
+
+networks:
+  db-net-sop-4d59:
+    driver: overlay
+  files-net-sop-4d59:
+    driver: overlay
+
+volumes:
+  postgres-data-sop-4d59:
+    external: true
+  files-data-sop-4d59:
+    external: true
+
+configs:
+  schema-sop-4d59:
+    file: ./schema.sql

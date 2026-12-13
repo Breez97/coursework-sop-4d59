@@ -1,0 +1,6 @@
+# sop-4d59
+*
+!Dockerfile
+!build/
+!build/libs/
+!build/libs/*.jar
