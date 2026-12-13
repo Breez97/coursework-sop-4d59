@@ -1,0 +1,11 @@
+# sop-4d59
+apiVersion: 1
+
+datasources:
+  - name: Loki-sop-4d59
+    uid: loki-sop-4d59
+    type: loki
+    access: proxy
+    url: http://loki-sop-4d59:3100
+    isDefault: true
+    editable: false

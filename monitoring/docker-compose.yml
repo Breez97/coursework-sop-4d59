@@ -1,0 +1,85 @@
+# sop-4d59
+
+services:
+  loki-sop-4d59:
+    image: grafana/loki:3.7.0
+    command:
+      - -config.file=/etc/loki/config.yml
+    configs:
+      - source: loki-config-sop-4d59
+        target: /etc/loki/config.yml
+    volumes:
+      - loki-data-sop-4d59:/loki
+    networks:
+      - monitoring-net-sop-4d59
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.hostname == master-2-sop-4d59
+      restart_policy:
+        condition: any
+        delay: 5s
+  
+  alloy-sop-4d59:
+    image: grafana/alloy:v1.12.2
+    user: "0:0"
+    command:
+      - run
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    environment:
+      NODE_NAME: "{{.Node.Hostname}}"
+    configs:
+      - source: alloy-config-sop-4d59
+        target: /etc/alloy/config.alloy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data-sop-4d59:/var/lib/alloy/data
+    networks:
+      - monitoring-net-sop-4d59
+    deploy:
+      mode: global
+      restart_policy:
+        condition: any
+        delay: 5s
+  
+  grafana-sop-4d59:
+    image: grafana/grafana:13.4.0-ubuntu
+    ports:
+      - "3000:3000"
+    configs:
+      - source: grafana-datasources-sop-4d59
+        target: /etc/grafana/provisioning/datasources/loki.yml
+    volumes:
+      - grafana-data-sop-4d59:/var/lib/grafana
+    networks:
+      - monitoring-net-sop-4d59
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.hostname == master-3-sop-4d59
+      restart_policy:
+        condition: any
+        delay: 5s
+
+networks:
+  monitoring-net-sop-4d59:
+    driver: overlay
+    attachable: true
+volumes:
+  loki-data-sop-4d59:
+    external: true
+  alloy-data-sop-4d59:
+    driver: local
+  grafana-data-sop-4d59:
+    external: true
+configs:
+  loki-config-sop-4d59:
+    file: ./loki-config.yml
+  alloy-config-sop-4d59:
+    file: ./config.alloy
+  grafana-datasources-sop-4d59:
+    file: ./grafana-datasources.yml
